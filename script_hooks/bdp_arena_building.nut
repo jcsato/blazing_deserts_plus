@@ -1,9 +1,18 @@
+// A vanilla arena fight taken before the mod was added can only be fought in the vanilla arena
+local function isVanillaArena() {
+	if (World.Statistics.getFlags().getAsInt("BDPVersion") == 0)
+		return true;
+
+	local contract = World.Contracts.getActiveContract();
+	return contract != null && (contract.getType() == "contract.arena" || contract.getType() == "contract.arena_tournament");
+}
+
 ::mods_hookExactClass("entity/world/settlements/buildings/arena_building", function(ab) {
 	local origIsClosed = ::mods_getMember(ab, "isClosed");
 	local onClicked = ::mods_getMember(ab, "onClicked");
 
 	::mods_override(ab, "isClosed", function() {
-		if (World.Statistics.getFlags().getAsInt("BDPVersion") > 0) {
+		if (!isVanillaArena()) {
 			local arena = World.Arena.getArenaByCityStateID(getSettlement().getID());
 
 			return arena.getMatchesFought() >= arena.getFightsPerDay();
@@ -13,7 +22,7 @@
 	});
 
 	::mods_override(ab, "onClicked", function(_townScreen) {
-		if (World.Statistics.getFlags().getAsInt("BDPVersion") > 0) {
+		if (!isVanillaArena()) {
 			if (!World.getTime().IsDaytime)
 				return;
 

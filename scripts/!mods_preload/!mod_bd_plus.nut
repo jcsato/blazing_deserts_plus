@@ -25,13 +25,25 @@
 // Hack to load the BD+ brush before trying to use it later when spawning crownlings. Obviates a preload/on_running.txt
 ::mods_hookExactClass("states/world_state", function(ws) {
 	local startNewCampaign	= ::mods_getMember(ws, "startNewCampaign");
+	local onDeserialize		= ::mods_getMember(ws, "onDeserialize");
 
 	// Unfortunately, the party needs to be kept around for the brush to not unload. Tragedy.
-	::mods_override(ws, "startNewCampaign", function() {
-		startNewCampaign();
-
+	local function keepBrush() {
 		local party = World.spawnEntity("scripts/entity/world/party", createVec(0,0));
 
 		party.getSprite("body").setBrush("figure_blank_01");
+	}
+
+	::mods_override(ws, "startNewCampaign", function() {
+		startNewCampaign();
+		keepBrush();
+	});
+
+	::mods_override(ws, "onDeserialize", function(_in) {
+		onDeserialize(_in);
+
+		// A campaign begun without the mod
+		if (_in.getMetaData().getInt("BDPVersion") == 0)
+			keepBrush();
 	});
 });
