@@ -1,3 +1,12 @@
+local function buildArenas() {
+	World.Statistics.getFlags().set("BDPVersion", ::BDP.SerializationVersion);
+
+	foreach (settlement in World.EntityManager.getSettlements()) {
+		if (settlement.isSouthern() && settlement.hasBuilding("building.arena"))
+			World.Arena.buildArena(settlement);
+	}
+}
+
 ::mods_hookExactClass("states/world_state", function(ws) {
 	ws.m.Arena <- null;
 
@@ -24,14 +33,7 @@
 
 	::mods_override(ws, "startNewCampaign", function() {
 		startNewCampaign();
-
-		World.Statistics.getFlags().set("BDPVersion", ::BDP.SerializationVersion);
-
-		local settlements = World.EntityManager.getSettlements();
-		foreach (settlement in settlements) {
-			if (settlement.isSouthern() && settlement.hasBuilding("building.arena"))
-				m.Arena.buildArena(settlement);
-		}
+		buildArenas();
 	});
 
 	::mods_override(ws, "onBeforeSerialize", function(_out) {
@@ -70,6 +72,10 @@
 
 		logDebug("Blazing Deserts+ version: " + World.Statistics.getFlags().getAsInt("BDPVersion"));
 		World.Statistics.getFlags().set("BDPVersion", _in.getMetaData().getInt("BDPVersion"));
+
+		// A campaign begun without the mod
+		if (_in.getMetaData().getInt("BDPVersion") == 0)
+			buildArenas();
 	});
 });
 
