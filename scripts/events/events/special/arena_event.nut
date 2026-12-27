@@ -191,7 +191,13 @@ arena_event <- inherit("scripts/events/event", {
 		World.Assets.addBusinessReputation(reputationOverride == null ? rewards.Reputation : reputationOverride);
 		World.Assets.addMoney(rewards.Pay);
 
-		list.push({ id = 10, icon = "ui/icons/asset_money.png", text = "You gain [color=" + Const.UI.Color.PositiveEventValue + "]" + rewards.Pay + "[/color] Crowns" });
+		list.push({ id = 10, icon = "ui/icons/asset_money.png", text = "You gain [color=" + Const.UI.Color.PositiveEventValue + "]" + rewards.BasePay + "[/color] Crowns" });
+
+		if (rewards.PartialForceBonus > 0)
+			list.push({ id = 10, icon = "ui/icons/asset_money.png", text = "You gain [color=" + Const.UI.Color.PositiveEventValue + "]" + rewards.PartialForceBonus + "[/color] Crowns for fielding a partial force" });
+
+		if (rewards.CasualtyBonus > 0)
+			list.push({ id = 10, icon = "ui/icons/asset_money.png", text = "You gain [color=" + Const.UI.Color.PositiveEventValue + "]" + rewards.CasualtyBonus + "[/color] Crowns for your casualties" });
 
 		foreach (loot in rewards.Loot) {
 			// Need to call onCombatFinished and removeFromContainer to properly deal with champion items
@@ -253,17 +259,22 @@ arena_event <- inherit("scripts/events/event", {
 	}
 
 	function getRewards() {
-		local pay = World.Arena.getCurrentComposition().getPay();
+		local basePay = World.Arena.getCurrentComposition().getPay();
+		local pay = basePay;
 		pay += pay * ::BDP.Arena.PartialForceModifier * World.Statistics.getFlags().getAsInt(::BDP.Arena.Flags.EntrantsUnderMax);
+		local partialForceBonus = pay != basePay ? ::BDP.Helpers.beautifyNumber(pay) - basePay : 0;
 		pay += pay * ::BDP.Arena.CasualtyModifier * World.Statistics.getFlags().getAsInt(::BDP.Arena.Flags.Deaths);
 
 		// Re-round in case modifiers made number a decimal
-		if (pay != World.Arena.getCurrentComposition().getPay())
+		if (pay != basePay)
 			pay = ::BDP.Helpers.beautifyNumber(pay);
 
 		return {
 			Loot = World.Arena.getCurrentComposition().getLoot().getItems()
 			Pay = pay
+			BasePay = basePay
+			PartialForceBonus = partialForceBonus
+			CasualtyBonus = pay - basePay - partialForceBonus
 			Reputation = Const.World.Assets.ReputationOnContractSuccess
 		}
 	}
